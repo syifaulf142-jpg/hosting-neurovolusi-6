@@ -1,0 +1,1846 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulator Neuroevolusi Interaktif</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+  
+  <style>
+    /* CSS Variables for Themes */
+    :root {
+      --bg-color: #0b0f19;
+      --panel-bg: rgba(15, 23, 42, 0.65);
+      --panel-border: rgba(0, 243, 255, 0.15);
+      --panel-border-glow: rgba(0, 243, 255, 0.08);
+      --accent-primary: #00f3ff;
+      --accent-primary-rgb: 0, 243, 255;
+      --accent-secondary: #ff007f;
+      --accent-secondary-rgb: 255, 0, 127;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --grid-line: rgba(255, 255, 255, 0.03);
+      --canvas-bg: #0d1321;
+    }
+
+    body.theme-emerald {
+      --bg-color: #060907;
+      --panel-bg: rgba(6, 17, 10, 0.7);
+      --panel-border: rgba(16, 185, 129, 0.2);
+      --panel-border-glow: rgba(16, 185, 129, 0.1);
+      --accent-primary: #10b981;
+      --accent-primary-rgb: 16, 185, 129;
+      --accent-secondary: #3b82f6;
+      --accent-secondary-rgb: 59, 130, 246;
+      --text-main: #ecfdf5;
+      --text-muted: #6ee7b7;
+      --canvas-bg: #070e0a;
+    }
+
+    body.theme-amber {
+      --bg-color: #0c0a09;
+      --panel-bg: rgba(28, 25, 23, 0.7);
+      --panel-border: rgba(245, 158, 11, 0.2);
+      --panel-border-glow: rgba(245, 158, 11, 0.1);
+      --accent-primary: #f59e0b;
+      --accent-primary-rgb: 245, 158, 11;
+      --accent-secondary: #ef4444;
+      --accent-secondary-rgb: 239, 68, 68;
+      --text-main: #fffbeb;
+      --text-muted: #fcd34d;
+      --canvas-bg: #110f0e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      transition: background-color 0.5s ease;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-color);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--panel-border);
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--accent-primary);
+    }
+
+    /* Layout Structure */
+    header {
+      padding: 1.25rem 2rem;
+      border-bottom: 1px solid var(--panel-border);
+      background: rgba(11, 15, 25, 0.8);
+      backdrop-filter: blur(10px);
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .header-logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .header-logo svg {
+      color: var(--accent-primary);
+      filter: drop-shadow(0 0 8px var(--accent-primary));
+    }
+
+    h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.4rem;
+      font-weight: 900;
+      letter-spacing: 2px;
+      background: linear-gradient(to right, var(--accent-primary), var(--accent-secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-transform: uppercase;
+    }
+
+    .subtitle {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      letter-spacing: 1px;
+    }
+
+    /* Theme Switcher */
+    .theme-selector {
+      display: flex;
+      gap: 0.5rem;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 0.25rem;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .theme-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .theme-btn:hover {
+      transform: scale(1.1);
+    }
+
+    .theme-btn.active {
+      box-shadow: 0 0 10px white;
+      transform: scale(1.15);
+    }
+
+    .theme-cyber { background: #00f3ff; }
+    .theme-emerald-btn { background: #10b981; }
+    .theme-amber-btn { background: #f59e0b; }
+
+    /* App Container */
+    .app-grid {
+      display: grid;
+      grid-template-columns: 320px 1fr 340px;
+      gap: 1.5rem;
+      padding: 1.5rem;
+      flex-grow: 1;
+      max-width: 1600px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    @media (max-width: 1200px) {
+      .app-grid {
+        grid-template-columns: 300px 1fr;
+      }
+      .right-sidebar {
+        grid-column: span 2;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .app-grid {
+        grid-template-columns: 1fr;
+      }
+      .right-sidebar {
+        grid-column: span 1;
+        grid-template-columns: 1fr;
+      }
+      header {
+        flex-direction: column;
+        gap: 1rem;
+      }
+    }
+
+    /* Panels Stylings (Glassmorphism) */
+    .panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 1.25rem;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37), inset 0 0 12px var(--panel-border-glow);
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      height: fit-content;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .panel-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--accent-primary);
+      border-bottom: 1px solid var(--panel-border);
+      padding-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    /* Control Panel Items */
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .value-display {
+      color: var(--accent-primary);
+      font-family: 'Orbitron', sans-serif;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.1);
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent-primary);
+      cursor: pointer;
+      box-shadow: 0 0 8px var(--accent-primary);
+      transition: background 0.15s ease-in-out;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      background: var(--text-main);
+    }
+
+    select {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 0.5rem;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.8rem;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.2s ease;
+    }
+
+    select:focus {
+      border-color: var(--accent-primary);
+    }
+
+    /* Stats Panel */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+    }
+
+    .stat-card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      padding: 0.75rem;
+      text-align: center;
+      transition: transform 0.2s ease;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(var(--accent-primary-rgb), 0.3);
+    }
+
+    .stat-label {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 0.25rem;
+    }
+
+    .stat-value {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--accent-primary);
+    }
+
+    /* Buttons */
+    .btn {
+      background: linear-gradient(135deg, rgba(var(--accent-primary-rgb), 0.15), rgba(var(--accent-secondary-rgb), 0.15));
+      border: 1px solid var(--panel-border);
+      color: var(--text-main);
+      padding: 0.65rem 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .btn:hover {
+      background: linear-gradient(135deg, rgba(var(--accent-primary-rgb), 0.3), rgba(var(--accent-secondary-rgb), 0.3));
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 10px rgba(var(--accent-primary-rgb), 0.4);
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      border: none;
+      color: #0f172a;
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #22d3ee, #f472b6);
+      box-shadow: 0 0 15px rgba(var(--accent-primary-rgb), 0.6);
+      color: #000;
+    }
+
+    .btn-group-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+
+    /* Simulation Area */
+    .sim-container {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      background: var(--canvas-bg);
+      border-radius: 16px;
+      border: 1px solid var(--panel-border);
+      overflow: hidden;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5), 0 0 20px rgba(var(--accent-primary-rgb), 0.05);
+      cursor: crosshair;
+    }
+
+    canvas#simCanvas {
+      display: block;
+      width: 100%;
+      height: 500px;
+    }
+
+    /* Custom Editor Mode Bar */
+    .mode-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.02);
+      padding: 0.5rem 1rem;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .mode-indicators {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .mode-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 0.4rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .mode-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .mode-btn.active {
+      color: var(--accent-primary);
+      background: rgba(var(--accent-primary-rgb), 0.1);
+      border-color: rgba(var(--accent-primary-rgb), 0.3);
+    }
+
+    .tooltip {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    /* Live Visualizer Layout */
+    .visualizer-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    canvas.sidebar-canvas {
+      background: rgba(255, 255, 255, 0.01);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      border-radius: 10px;
+      width: 100%;
+    }
+
+    .info-footer {
+      text-align: center;
+      padding: 1.5rem 0;
+      margin-top: auto;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--panel-border);
+      background: rgba(11, 15, 25, 0.4);
+    }
+
+    .info-footer a {
+      color: var(--accent-primary);
+      text-decoration: none;
+    }
+
+    /* Particle Text Glow Overlay */
+    .overlay-text {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2rem;
+      font-weight: 900;
+      color: rgba(255, 255, 255, 0.1);
+      pointer-events: none;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+    }
+  </style>
+</head>
+<body class="theme-cyber">
+
+  <!-- Header -->
+  <header>
+    <div class="header-logo">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+      </svg>
+      <div>
+        <h1>NEUROEVOLUTION LAB</h1>
+        <div class="subtitle">Evolusi Kecerdasan Buatan secara Real-time</div>
+      </div>
+    </div>
+    
+    <!-- Theme Selector -->
+    <div class="theme-selector">
+      <button class="theme-btn theme-cyber active" onclick="setTheme('cyber', this)" title="Cyberpunk Neon"></button>
+      <button class="theme-btn theme-emerald-btn" onclick="setTheme('emerald', this)" title="Emerald Matrix"></button>
+      <button class="theme-btn theme-amber-btn" onclick="setTheme('amber', this)" title="Dark Amber"></button>
+    </div>
+  </header>
+
+  <!-- App Main Content -->
+  <div class="app-grid">
+    
+    <!-- Left Panel: Controls & Presets -->
+    <div class="panel">
+      <div class="panel-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Panel Kontrol
+      </div>
+      
+      <!-- Primary Controls -->
+      <button id="playBtn" class="btn btn-primary" onclick="togglePlay()">
+        <svg id="playIcon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <span>MULAI</span>
+      </button>
+      
+      <div class="btn-group-row">
+        <button class="btn" onclick="restartSim()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+          Mulai Ulang
+        </button>
+        <button class="btn" onclick="nextGenTrigger()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          Lompati Gen
+        </button>
+      </div>
+
+      <!-- Sliders -->
+      <div class="control-group">
+        <label>Kecepatan Simulasi: <span id="speedVal" class="value-display">1x</span></label>
+        <input type="range" id="speedSlider" min="1" max="5" value="1" step="1" oninput="updateSpeed(this.value)">
+      </div>
+
+      <div class="control-group">
+        <label>Tingkat Mutasi: <span id="mutationVal" class="value-display">10%</span></label>
+        <input type="range" id="mutationSlider" min="1" max="50" value="10" step="1" oninput="updateMutation(this.value)">
+      </div>
+
+      <div class="control-group">
+        <label>Ukuran Populasi: <span id="popVal" class="value-display">60</span></label>
+        <input type="range" id="popSlider" min="10" max="150" value="60" step="5" oninput="updatePopSize(this.value)">
+      </div>
+
+      <div class="control-group">
+        <label>Batas Waktu Hidup (detik): <span id="lifespanVal" class="value-display">15s</span></label>
+        <input type="range" id="lifespanSlider" min="5" max="30" value="15" step="1" oninput="updateLifespan(this.value)">
+      </div>
+
+      <!-- Presets / Environment Options -->
+      <div class="control-group" style="margin-top: 0.5rem;">
+        <label>Peta Bawaan (Preset Maps)</label>
+        <select id="presetSelect" onchange="loadPresetMap(this.value)">
+          <option value="s-curve">Tikungan S-Belok (S-Curve)</option>
+          <option value="maze">Labirin Kompleks (Maze)</option>
+          <option value="narrow">Celah Sempit (Narrow Gap)</option>
+          <option value="empty">Kosong (Desain Sendiri)</option>
+        </select>
+      </div>
+
+      <div class="btn-group-row">
+        <button class="btn" onclick="clearCustomWalls()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          Hapus Dinding
+        </button>
+        <button class="btn" onclick="generateRandomWalls()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+          Dinding Acak
+        </button>
+      </div>
+
+      <!-- Statistics Panel -->
+      <div class="panel-title" style="margin-top: 0.5rem;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10M18 20V4M6 20v-4"/></svg>
+        Statistik Live
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Generasi</div>
+          <div id="statGen" class="stat-value">1</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Agen Hidup</div>
+          <div id="statAlive" class="stat-value">60/60</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Terbaik Gen Ini</div>
+          <div id="statBest" class="stat-value">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Sukses Telak</div>
+          <div id="statSuccess" class="stat-value">0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Panel: The Simulation Canvas -->
+    <div class="sim-container">
+      
+      <!-- Editor Mode / Interaction Controls -->
+      <div class="mode-bar">
+        <div class="mode-indicators">
+          <button id="modeWallBtn" class="mode-btn active" onclick="setEditorMode('wall')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/></svg>
+            Gambar Dinding
+          </button>
+          <button id="modeTargetBtn" class="mode-btn" onclick="setEditorMode('target')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+            Geser Target
+          </button>
+        </div>
+        
+        <div class="tooltip">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span id="tooltipText">Klik & seret di kanvas untuk menambahkan rintangan dinding.</span>
+        </div>
+      </div>
+
+      <!-- Simulation Canvas viewport -->
+      <div class="canvas-wrapper">
+        <canvas id="simCanvas" width="800" height="500"></canvas>
+        <div id="overlayMode" class="overlay-text">Neuroevolution</div>
+      </div>
+    </div>
+
+    <!-- Right Panel: NN Visualizer & Charts -->
+    <div class="panel right-sidebar">
+      <!-- Neural Network Graph -->
+      <div class="visualizer-wrapper">
+        <div class="panel-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3zM6 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3z"/></svg>
+          Otak Agen Terbaik
+        </div>
+        <canvas id="nnCanvas" class="sidebar-canvas" width="300" height="230"></canvas>
+      </div>
+
+      <!-- Historical Progress Graph -->
+      <div class="visualizer-wrapper" style="margin-top: auto;">
+        <div class="panel-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"/></svg>
+          Grafik Perkembangan
+        </div>
+        <canvas id="chartCanvas" class="sidebar-canvas" width="300" height="170"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Footer Info -->
+  <footer class="info-footer">
+    Neuroevolution Simulator &copy; 2026 - Dikembangkan secara interaktif dengan HTML5 Canvas, Neural Network Feedforward & Algoritma Genetika.
+  </footer>
+
+  <!-- Script logic -->
+  <script>
+    // --- NEURAL NETWORK IMPLEMENTATION ---
+    class NeuralNetwork {
+      constructor(inputNodes, hiddenNodes, outputNodes, weights = null) {
+        this.inputNodes = inputNodes;
+        this.hiddenNodes = hiddenNodes;
+        this.outputNodes = outputNodes;
+
+        if (weights) {
+          this.weights_ih = weights.weights_ih.map(row => [...row]);
+          this.weights_ho = weights.weights_ho.map(row => [...row]);
+        } else {
+          // Initialize weights randomly between -1 and 1
+          this.weights_ih = [];
+          for (let i = 0; i < this.hiddenNodes; i++) {
+            let row = [];
+            for (let j = 0; j < this.inputNodes + 1; j++) { // +1 is bias
+              row.push(Math.random() * 2 - 1);
+            }
+            this.weights_ih.push(row);
+          }
+
+          this.weights_ho = [];
+          for (let i = 0; i < this.outputNodes; i++) {
+            let row = [];
+            for (let j = 0; j < this.hiddenNodes + 1; j++) { // +1 is bias
+              row.push(Math.random() * 2 - 1);
+            }
+            this.weights_ho.push(row);
+          }
+        }
+      }
+
+      feedforward(inputs) {
+        // Input activation vector with bias
+        let inputsWithBias = [...inputs, 1.0];
+
+        // Hidden layer activations
+        let hiddenOutputs = [];
+        for (let i = 0; i < this.hiddenNodes; i++) {
+          let sum = 0;
+          for (let j = 0; j < inputsWithBias.length; j++) {
+            sum += inputsWithBias[j] * this.weights_ih[i][j];
+          }
+          // tanh activation: yields output range [-1, 1]
+          hiddenOutputs.push(Math.tanh(sum));
+        }
+
+        // Output layer activations
+        let hiddenWithBias = [...hiddenOutputs, 1.0];
+        let outputs = [];
+        for (let i = 0; i < this.outputNodes; i++) {
+          let sum = 0;
+          for (let j = 0; j < hiddenWithBias.length; j++) {
+            sum += hiddenWithBias[j] * this.weights_ho[i][j];
+          }
+          
+          if (i === 0) {
+            // Steering: Tanh activation [-1 (left) to 1 (right)]
+            outputs.push(Math.tanh(sum));
+          } else {
+            // Throttle: Sigmoid activation [0 (stop) to 1 (accelerate)]
+            outputs.push(1 / (1 + Math.exp(-sum)));
+          }
+        }
+
+        return {
+          inputs: inputs,
+          hidden: hiddenOutputs,
+          output: outputs
+        };
+      }
+
+      copy() {
+        return new NeuralNetwork(this.inputNodes, this.hiddenNodes, this.outputNodes, {
+          weights_ih: this.weights_ih,
+          weights_ho: this.weights_ho
+        });
+      }
+
+      // Mutate weights using gaussian distribution
+      mutate(rate) {
+        const gaussianNoise = (sd = 0.25) => {
+          let u = 0, v = 0;
+          while (u === 0) u = Math.random();
+          while (v === 0) v = Math.random();
+          return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v) * sd;
+        };
+
+        for (let i = 0; i < this.hiddenNodes; i++) {
+          for (let j = 0; j < this.inputNodes + 1; j++) {
+            if (Math.random() < rate) {
+              this.weights_ih[i][j] += gaussianNoise();
+              // Clamp values to [-1, 1]
+              this.weights_ih[i][j] = Math.max(-1, Math.min(1, this.weights_ih[i][j]));
+            }
+          }
+        }
+
+        for (let i = 0; i < this.outputNodes; i++) {
+          for (let j = 0; j < this.hiddenNodes + 1; j++) {
+            if (Math.random() < rate) {
+              this.weights_ho[i][j] += gaussianNoise();
+              this.weights_ho[i][j] = Math.max(-1, Math.min(1, this.weights_ho[i][j]));
+            }
+          }
+        }
+      }
+
+      // Recombine weights of two parents (Uniform Crossover)
+      crossover(partner) {
+        let childWeights = {
+          weights_ih: [],
+          weights_ho: []
+        };
+
+        for (let i = 0; i < this.hiddenNodes; i++) {
+          let row = [];
+          for (let j = 0; j < this.inputNodes + 1; j++) {
+            row.push(Math.random() < 0.5 ? this.weights_ih[i][j] : partner.weights_ih[i][j]);
+          }
+          childWeights.weights_ih.push(row);
+        }
+
+        for (let i = 0; i < this.outputNodes; i++) {
+          let row = [];
+          for (let j = 0; j < this.hiddenNodes + 1; j++) {
+            row.push(Math.random() < 0.5 ? this.weights_ho[i][j] : partner.weights_ho[i][j]);
+          }
+          childWeights.weights_ho.push(row);
+        }
+
+        return new NeuralNetwork(this.inputNodes, this.hiddenNodes, this.outputNodes, childWeights);
+      }
+    }
+
+    // --- AGENT IMPLEMENTATION ---
+    class Agent {
+      constructor(x, y, brain = null) {
+        this.x = x;
+        this.y = y;
+        this.startX = x;
+        this.startY = y;
+        this.vx = 0;
+        this.vy = 0;
+        this.angle = 0; // facing right
+        this.speed = 0;
+        this.maxSpeed = 3.5;
+        this.accel = 0.18;
+        this.friction = 0.94;
+        this.steerSpeed = 0.055;
+        this.color = "rgba(0, 243, 255, 0.4)";
+
+        this.width = 15;
+        this.height = 10;
+        this.dead = false;
+        
+        this.stepsAlive = 0;
+        this.timesReachedTarget = 0;
+        this.score = 0;
+        this.maxProgress = 0;
+
+        // Five sensors pointing left, slant-left, front, slant-right, right
+        this.rayAngles = [-Math.PI / 4, -Math.PI / 8, 0, Math.PI / 8, Math.PI / 4];
+        this.rayLength = 150;
+        this.sensorReadings = [0, 0, 0, 0, 0];
+
+        // Brain structure: 7 inputs, 6 hidden nodes, 2 outputs
+        this.brain = brain || new NeuralNetwork(7, 6, 2);
+        this.lastBrainState = null;
+        this.path = [];
+      }
+
+      update(walls, target) {
+        if (this.dead) return;
+
+        this.stepsAlive++;
+
+        // Calculate sensor readings (distances to walls)
+        this.castRays(walls);
+
+        // Normalize distance and direction to target
+        let distToTarget = Math.hypot(target.x - this.x, target.y - this.y);
+        let initialDist = Math.hypot(target.x - this.startX, target.y - this.startY);
+
+        // Angle difference towards target
+        let targetAngle = Math.atan2(target.y - this.y, target.x - this.x);
+        let angleDiff = targetAngle - this.angle;
+        
+        // Clamp to [-PI, PI]
+        while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+        while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+
+        // Neural Network inputs: 5 sensors, speed (norm), angle to target (norm)
+        let inputs = [
+          this.sensorReadings[0],
+          this.sensorReadings[1],
+          this.sensorReadings[2],
+          this.sensorReadings[3],
+          this.sensorReadings[4],
+          this.speed / this.maxSpeed,
+          Math.sin(angleDiff) // range [-1, 1]
+        ];
+
+        // Forward propagation through the brain
+        this.lastBrainState = this.brain.feedforward(inputs);
+
+        let steerOutput = this.lastBrainState.output[0];    // steering direction (-1 left to 1 right)
+        let throttleOutput = this.lastBrainState.output[1]; // engine force (0 to 1)
+
+        // Physics Updates
+        this.angle += steerOutput * this.steerSpeed;
+        this.speed += throttleOutput * this.accel;
+        this.speed *= this.friction;
+        if (this.speed > this.maxSpeed) this.speed = this.maxSpeed;
+        if (this.speed < -0.5) this.speed = -0.5;
+
+        this.vx = Math.cos(this.angle) * this.speed;
+        this.vy = Math.sin(this.angle) * this.speed;
+        this.x += this.vx;
+        this.y += this.vy;
+
+        // Store path tail for trailing line rendering
+        if (this.stepsAlive % 4 === 0) {
+          this.path.push({ x: this.x, y: this.y });
+          if (this.path.length > 8) this.path.shift();
+        }
+
+        // Collision Check
+        if (this.checkCollision(walls)) {
+          this.dead = true;
+          createExplosion(this.x, this.y, "rgba(239, 68, 68, 0.7)", 8);
+          return;
+        }
+
+        // Check Target Arrival
+        if (distToTarget < 20) {
+          this.timesReachedTarget++;
+          createExplosion(this.x, this.y, "rgba(16, 185, 129, 0.8)", 18);
+          
+          // Reset positioning to starting point to continue accumulating scores
+          this.x = this.startX;
+          this.y = this.startY;
+          this.vx = 0;
+          this.vy = 0;
+          this.angle = 0;
+          this.speed = 0;
+          this.path = [];
+          this.maxProgress = 0;
+        }
+
+        // Fitness score calculations
+        let progress = initialDist - distToTarget;
+        if (progress > this.maxProgress) {
+          this.maxProgress = progress;
+        }
+
+        // Score formulation: progress score + target hit bounty + live steps (minor booster)
+        this.score = this.maxProgress + (this.timesReachedTarget * 5000) + (this.stepsAlive * 0.08);
+        if (this.score < 1) this.score = 1;
+      }
+
+      castRays(walls) {
+        for (let i = 0; i < this.rayAngles.length; i++) {
+          let rayAngle = this.angle + this.rayAngles[i];
+          let start = { x: this.x, y: this.y };
+          let end = {
+            x: this.x + Math.cos(rayAngle) * this.rayLength,
+            y: this.y + Math.sin(rayAngle) * this.rayLength
+          };
+
+          let minOffset = 1.0;
+
+          for (let wall of walls) {
+            let intersect = getLineIntersection(start, end, { x: wall.x1, y: wall.y1 }, { x: wall.x2, y: wall.y2 });
+            if (intersect && intersect.offset < minOffset) {
+              minOffset = intersect.offset;
+            }
+          }
+
+          // Normalise: 0 = clear space, 1 = touching obstacle (direct impact)
+          this.sensorReadings[i] = 1.0 - minOffset;
+        }
+      }
+
+      checkCollision(walls) {
+        const checkRadius = 5.5; // Agent physical size hit radius
+        for (let wall of walls) {
+          if (distToLineSegment({ x: this.x, y: this.y }, { x: wall.x1, y: wall.y1 }, { x: wall.x2, y: wall.y2 }) < checkRadius) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      draw(ctx, isBest) {
+        if (this.dead) return;
+
+        // Draw trail lines
+        if (this.path.length > 1) {
+          ctx.beginPath();
+          ctx.moveTo(this.path[0].x, this.path[0].y);
+          for (let i = 1; i < this.path.length; i++) {
+            ctx.lineTo(this.path[i].x, this.path[i].y);
+          }
+          ctx.strokeStyle = isBest ? "rgba(245, 158, 11, 0.2)" : "rgba(var(--accent-primary-rgb), 0.08)";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.angle);
+
+        // Draw spaceship triangle body
+        ctx.beginPath();
+        ctx.moveTo(this.width / 2, 0);
+        ctx.lineTo(-this.width / 2, -this.height / 2);
+        ctx.lineTo(-this.width / 4, 0);
+        ctx.lineTo(-this.width / 2, this.height / 2);
+        ctx.closePath();
+
+        if (isBest) {
+          ctx.fillStyle = "rgba(245, 158, 11, 0.9)";
+          ctx.strokeStyle = "#fff";
+          ctx.lineWidth = 1.5;
+          ctx.shadowBlur = 12;
+          ctx.shadowColor = "#f59e0b";
+        } else {
+          ctx.fillStyle = this.color;
+          ctx.strokeStyle = "rgba(var(--accent-primary-rgb), 0.7)";
+          ctx.lineWidth = 1;
+        }
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // --- HELPER GEOMETRY FUNCTIONS ---
+    function getLineIntersection(A, B, C, D) {
+      const denom = (D.y - C.y) * (B.x - A.x) - (D.x - C.x) * (B.y - A.y);
+      if (denom === 0) return null; // Parallel
+
+      const t = ((D.x - C.x) * (A.y - C.y) - (D.y - C.y) * (A.x - C.x)) / denom;
+      const u = ((C.y - A.y) * (A.x - B.x) - (C.x - A.x) * (A.y - B.y)) / denom;
+
+      if (t >= 0 && t <= 1 && u >= 0 && u <= 1) {
+        return {
+          x: A.x + t * (B.x - A.x),
+          y: A.y + t * (B.y - A.y),
+          offset: t
+        };
+      }
+      return null;
+    }
+
+    function distToLineSegment(p, v, w) {
+      const l2 = (v.x - w.x) ** 2 + (v.y - w.y) ** 2;
+      if (l2 === 0) return Math.hypot(p.x - v.x, p.y - v.y);
+      let t = ((p.x - v.x) * (w.x - v.x) + (p.y - v.y) * (w.y - v.y)) / l2;
+      t = Math.max(0, Math.min(1, t));
+      return Math.hypot(p.x - (v.x + t * (w.x - v.x)), p.y - (v.y + t * (w.y - v.y)));
+    }
+
+    // --- PARTICLE SYSTEM ---
+    class Particle {
+      constructor(x, y, color, sizeMultiplier = 1) {
+        this.x = x;
+        this.y = y;
+        this.color = color;
+        this.vx = (Math.random() - 0.5) * 4 * sizeMultiplier;
+        this.vy = (Math.random() - 0.5) * 4 * sizeMultiplier;
+        this.radius = Math.random() * 3 + 1.5;
+        this.life = 1.0;
+        this.decay = Math.random() * 0.03 + 0.02;
+      }
+
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.life -= this.decay;
+      }
+
+      draw(ctx) {
+        ctx.save();
+        ctx.globalAlpha = this.life;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = this.color;
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    let particles = [];
+    function createExplosion(x, y, color, count) {
+      const mult = color.includes("129") ? 1.5 : 1; // green target particles are bigger
+      for (let i = 0; i < count; i++) {
+        particles.push(new Particle(x, y, color, mult));
+      }
+    }
+
+    // --- SIMULATOR CONFIG & STATE ---
+    const canvas = document.getElementById("simCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let isPlaying = false;
+    let speedMultiplier = 1;
+    let mutationRate = 0.1;
+    let populationSize = 60;
+    let lifespanSeconds = 15;
+    let maxLifespanSteps = lifespanSeconds * 60;
+    
+    let generation = 1;
+    let generationSteps = 0;
+    let totalTargetHits = 0;
+    let startPos = { x: 80, y: 250 };
+    let target = { x: 720, y: 250 };
+    
+    let agents = [];
+    let walls = [];
+    let customWalls = [];
+    let bestAgentEver = null;
+    let bestAgentThisGen = null;
+    let performanceHistory = []; // { gen, best, avg }
+
+    let editorMode = 'wall'; // 'wall' or 'target'
+    let isDrawingWall = false;
+    let wallStartPoint = null;
+    let isDraggingTarget = false;
+
+    // --- COLOR THEMES & PALETTES ---
+    let themeColors = {
+      accent: "#00f3ff",
+      accentRGB: "0, 243, 255",
+      accentSec: "#ff007f",
+      accentSecRGB: "255, 0, 127",
+      bg: "#0d1321"
+    };
+
+    function setTheme(themeName, element) {
+      document.body.className = '';
+      document.body.classList.add('theme-' + themeName);
+      
+      document.querySelectorAll('.theme-btn').forEach(btn => btn.classList.remove('active'));
+      element.classList.add('active');
+
+      if (themeName === 'cyber') {
+        themeColors = { accent: "#00f3ff", accentRGB: "0, 243, 255", accentSec: "#ff007f", accentSecRGB: "255, 0, 127", bg: "#0d1321" };
+      } else if (themeName === 'emerald') {
+        themeColors = { accent: "#10b981", accentRGB: "16, 185, 129", accentSec: "#3b82f6", accentSecRGB: "59, 130, 246", bg: "#070e0a" };
+      } else if (themeName === 'amber') {
+        themeColors = { accent: "#f59e0b", accentRGB: "245, 158, 11", accentSec: "#ef4444", accentSecRGB: "239, 68, 68", bg: "#110f0e" };
+      }
+
+      // Re-fill outer boundary wall values based on current styles
+      drawSimulation();
+      updateGraphs();
+    }
+
+    // --- PRESET MAP LOADER ---
+    function loadPresetMap(mapName) {
+      customWalls = [];
+      walls = [];
+      
+      const width = canvas.width;
+      const height = canvas.height;
+      const margin = 10;
+
+      // Outer walls (Boundaries)
+      walls.push({ x1: margin, y1: margin, x2: width - margin, y2: margin });
+      walls.push({ x1: width - margin, y1: margin, x2: width - margin, y2: height - margin });
+      walls.push({ x1: width - margin, y1: height - margin, x2: margin, y2: height - margin });
+      walls.push({ x1: margin, y1: height - margin, x2: margin, y2: margin });
+
+      if (mapName === 's-curve') {
+        startPos = { x: 80, y: 250 };
+        target = { x: 720, y: 250 };
+        walls.push({ x1: 280, y1: margin, x2: 280, y2: 340 });
+        walls.push({ x1: 520, y1: 160, x2: 520, y2: height - margin });
+      } 
+      else if (mapName === 'maze') {
+        startPos = { x: 80, y: 250 };
+        target = { x: 720, y: 250 };
+        walls.push({ x1: 200, y1: margin, x2: 200, y2: 200 });
+        walls.push({ x1: 200, y1: 300, x2: 200, y2: height - margin });
+        
+        walls.push({ x1: 400, y1: 100, x2: 400, y2: 400 });
+        
+        walls.push({ x1: 600, y1: margin, x2: 600, y2: 200 });
+        walls.push({ x1: 600, y1: 300, x2: 600, y2: height - margin });
+      } 
+      else if (mapName === 'narrow') {
+        startPos = { x: 80, y: 250 };
+        target = { x: 720, y: 250 };
+        // Narrow opening in the middle
+        walls.push({ x1: 400, y1: margin, x2: 400, y2: 200 });
+        walls.push({ x1: 400, y1: 300, x2: 400, y2: height - margin });
+      }
+      else if (mapName === 'empty') {
+        startPos = { x: 80, y: 250 };
+        target = { x: 720, y: 250 };
+      }
+      
+      restartSim();
+    }
+
+    function clearCustomWalls() {
+      customWalls = [];
+      const preset = document.getElementById("presetSelect").value;
+      loadPresetMap(preset);
+    }
+
+    function generateRandomWalls() {
+      customWalls = [];
+      const preset = document.getElementById("presetSelect").value;
+      loadPresetMap(preset);
+
+      // Generate 4-6 random small lines in center area
+      for (let i = 0; i < 5; i++) {
+        let rx = Math.random() * 300 + 250; // center zone X
+        let ry = Math.random() * 350 + 50;  // Y coordinate
+        let length = Math.random() * 100 + 60;
+        let isVert = Math.random() < 0.5;
+
+        let wall = {
+          x1: rx,
+          y1: ry,
+          x2: isVert ? rx : rx + length,
+          y2: isVert ? ry + length : ry
+        };
+        customWalls.push(wall);
+        walls.push(wall);
+      }
+      restartSim();
+    }
+
+    // --- EVOLUTION MECHANISM (GENETIC ALGORITHM) ---
+    function initializePopulation() {
+      agents = [];
+      for (let i = 0; i < populationSize; i++) {
+        agents.push(new Agent(startPos.x, startPos.y));
+      }
+      generationSteps = 0;
+      bestAgentThisGen = null;
+    }
+
+    function evaluateGeneration() {
+      // Find the absolute best in this gen based on scores
+      let maxScore = -1;
+      let totalScore = 0;
+      let genBestAgent = null;
+
+      for (let agent of agents) {
+        totalScore += agent.score;
+        if (agent.score > maxScore) {
+          maxScore = agent.score;
+          genBestAgent = agent;
+        }
+      }
+
+      // Log to history
+      let averageScore = totalScore / agents.length;
+      performanceHistory.push({
+        gen: generation,
+        best: maxScore,
+        avg: averageScore
+      });
+
+      // Keep record of best agent ever
+      if (!bestAgentEver || maxScore > bestAgentEver.score) {
+        bestAgentEver = genBestAgent;
+      }
+      bestAgentThisGen = genBestAgent;
+
+      // Select and breed next generation
+      let nextGenBrains = selection();
+      
+      // Re-create agents with new brains
+      agents = [];
+      for (let i = 0; i < populationSize; i++) {
+        agents.push(new Agent(startPos.x, startPos.y, nextGenBrains[i]));
+      }
+
+      generation++;
+      generationSteps = 0;
+      
+      // Update sidebar graphs
+      updateGraphs();
+    }
+
+    // Selection & Reproduction
+    function selection() {
+      let nextBrains = [];
+      
+      // Sort agents by score descending
+      agents.sort((a, b) => b.score - a.score);
+
+      // 1. Elitism: Keep best 10% brains directly
+      let eliteCount = Math.max(2, Math.floor(populationSize * 0.10));
+      for (let i = 0; i < eliteCount; i++) {
+        nextBrains.push(agents[i].brain.copy());
+      }
+
+      // 2. Tournament Selection to breed offspring
+      while (nextBrains.length < populationSize) {
+        let parentA = tournamentSelect();
+        let parentB = tournamentSelect();
+        
+        // Crossover
+        let childBrain = parentA.brain.crossover(parentB.brain);
+        
+        // Mutate
+        childBrain.mutate(mutationRate);
+        nextBrains.push(childBrain);
+      }
+
+      return nextBrains;
+    }
+
+    // Tournament selection selects the best among N random agents
+    function tournamentSelect() {
+      const tournamentSize = 5;
+      let bestSelected = null;
+
+      for (let i = 0; i < tournamentSize; i++) {
+        let randomAgent = agents[Math.floor(Math.random() * agents.length)];
+        if (!bestSelected || randomAgent.score > bestSelected.score) {
+          bestSelected = randomAgent;
+        }
+      }
+      return bestSelected;
+    }
+
+    // --- GAME LOOP & UPDATES ---
+    function updateSimulation() {
+      generationSteps++;
+
+      // Update all particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        particles[i].update();
+        if (particles[i].life <= 0) {
+          particles.splice(i, 1);
+        }
+      }
+
+      // Update all agents
+      let aliveCount = 0;
+      let tempBestAgent = null;
+      let tempMaxScore = -1;
+
+      for (let agent of agents) {
+        if (!agent.dead) {
+          agent.update(walls, target);
+          aliveCount++;
+        }
+        
+        // Real-time tracker for the best agent of this frame
+        if (agent.score > tempMaxScore) {
+          tempMaxScore = agent.score;
+          tempBestAgent = agent;
+        }
+      }
+
+      // Track target hits stats
+      let currentHits = agents.reduce((acc, a) => acc + a.timesReachedTarget, 0);
+      totalTargetHits = currentHits;
+
+      // Update current best agent for real-time NN visualization
+      if (tempBestAgent) {
+        bestAgentThisGen = tempBestAgent;
+      }
+
+      // Update stats displays
+      document.getElementById("statGen").innerText = generation;
+      document.getElementById("statAlive").innerText = `${aliveCount}/${populationSize}`;
+      document.getElementById("statBest").innerText = Math.round(tempMaxScore);
+      document.getElementById("statSuccess").innerText = totalTargetHits;
+
+      // End generation criteria: all agents dead, or timeout reached
+      if (aliveCount === 0 || generationSteps >= maxLifespanSteps) {
+        evaluateGeneration();
+      }
+    }
+
+    function drawSimulation() {
+      // Clear canvas with base background
+      ctx.fillStyle = themeColors.bg;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Draw grid lines
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.025)";
+      ctx.lineWidth = 1;
+      const gridSize = 40;
+      for (let x = 0; x < canvas.width; x += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, canvas.height);
+        ctx.stroke();
+      }
+      for (let y = 0; y < canvas.height; y += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvas.width, y);
+        ctx.stroke();
+      }
+
+      // Draw all walls/obstacles
+      ctx.strokeStyle = themeColors.accent;
+      ctx.lineWidth = 4;
+      ctx.shadowBlur = 8;
+      ctx.shadowColor = themeColors.accent;
+      
+      for (let wall of walls) {
+        ctx.beginPath();
+        ctx.moveTo(wall.x1, wall.y1);
+        ctx.lineTo(wall.x2, wall.y2);
+        ctx.stroke();
+      }
+      ctx.shadowBlur = 0; // Reset shadow glow
+
+      // Draw start position marker
+      ctx.beginPath();
+      ctx.arc(startPos.x, startPos.y, 6, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255,0.15)";
+      ctx.strokeStyle = "rgba(255,255,255,0.4)";
+      ctx.lineWidth = 2;
+      ctx.fill();
+      ctx.stroke();
+
+      // Draw glowing target portal
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(target.x, target.y, 16, 0, Math.PI * 2);
+      
+      let targetGlow = ctx.createRadialGradient(target.x, target.y, 2, target.x, target.y, 18);
+      targetGlow.addColorStop(0, '#fff');
+      targetGlow.addColorStop(0.3, "rgba(16, 185, 129, 0.9)");
+      targetGlow.addColorStop(0.7, "rgba(16, 185, 129, 0.3)");
+      targetGlow.addColorStop(1, 'rgba(16, 185, 129, 0)');
+      
+      ctx.fillStyle = targetGlow;
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = "#10b981";
+      ctx.fill();
+      ctx.restore();
+
+      // Draw all agents
+      for (let agent of agents) {
+        let isBest = (agent === bestAgentThisGen);
+        agent.draw(ctx, isBest);
+      }
+
+      // Draw particles
+      for (let particle of particles) {
+        particle.draw(ctx);
+      }
+
+      // Draw Wall Preview if currently drawing custom walls
+      if (isDrawingWall && wallStartPoint) {
+        ctx.beginPath();
+        ctx.moveTo(wallStartPoint.x, wallStartPoint.y);
+        ctx.lineTo(wallCurrentPoint.x, wallCurrentPoint.y);
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.5)";
+        ctx.lineWidth = 3;
+        ctx.setLineDash([5, 5]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Draw simple time progression slider at top of canvas
+      ctx.fillStyle = "rgba(255,255,255,0.05)";
+      ctx.fillRect(0, 0, canvas.width, 4);
+      ctx.fillStyle = themeColors.accent;
+      ctx.fillRect(0, 0, canvas.width * (generationSteps / maxLifespanSteps), 4);
+    }
+
+    let loopId = null;
+    function mainLoop() {
+      if (isPlaying) {
+        // Multi-updates per frame according to simulation speed multiplier
+        for (let step = 0; step < speedMultiplier; step++) {
+          updateSimulation();
+        }
+      }
+      drawSimulation();
+      
+      // Draw real-time neural network graph
+      drawNeuralNetwork();
+
+      loopId = requestAnimationFrame(mainLoop);
+    }
+
+    // --- INTERACTION CONTROLS ---
+    function togglePlay() {
+      isPlaying = !isPlaying;
+      const playBtn = document.getElementById("playBtn");
+      const playIcon = document.getElementById("playIcon");
+      
+      if (isPlaying) {
+        playBtn.classList.add("btn-primary");
+        playIcon.innerHTML = `<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>`;
+        playBtn.querySelector("span").innerText = "JEDA";
+      } else {
+        playIcon.innerHTML = `<polygon points="5 3 19 12 5 21 5 3"/>`;
+        playBtn.querySelector("span").innerText = "MULAI";
+      }
+    }
+
+    function restartSim() {
+      initializePopulation();
+      particles = [];
+      generation = 1;
+      performanceHistory = [];
+      bestAgentEver = null;
+      updateGraphs();
+      if (!isPlaying) drawSimulation();
+    }
+
+    function nextGenTrigger() {
+      evaluateGeneration();
+      if (!isPlaying) drawSimulation();
+    }
+
+    function updateSpeed(val) {
+      speedMultiplier = parseInt(val);
+      let text = speedMultiplier + "x";
+      if (speedMultiplier === 5) text = "10x (Super)";
+      document.getElementById("speedVal").innerText = text;
+    }
+
+    function updateMutation(val) {
+      mutationRate = parseFloat(val) / 100;
+      document.getElementById("mutationVal").innerText = val + "%";
+    }
+
+    function updatePopSize(val) {
+      populationSize = parseInt(val);
+      document.getElementById("popVal").innerText = val;
+      restartSim();
+    }
+
+    function updateLifespan(val) {
+      lifespanSeconds = parseInt(val);
+      maxLifespanSteps = lifespanSeconds * 60;
+      document.getElementById("lifespanVal").innerText = val + "s";
+      restartSim();
+    }
+
+    function setEditorMode(mode) {
+      editorMode = mode;
+      document.getElementById("modeWallBtn").classList.toggle("active", mode === 'wall');
+      document.getElementById("modeTargetBtn").classList.toggle("active", mode === 'target');
+      
+      const tooltip = document.getElementById("tooltipText");
+      if (mode === 'wall') {
+        tooltip.innerText = "Klik & seret di kanvas untuk menambahkan rintangan dinding.";
+      } else {
+        tooltip.innerText = "Klik & seret lingkaran target untuk memindahkan posisinya.";
+      }
+    }
+
+    // --- CANVAS INTERACTIONS (MOUSE/TOUCH) ---
+    let wallCurrentPoint = null;
+
+    canvas.addEventListener('mousedown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const mouseX = (e.clientX - rect.left) * scaleX;
+      const mouseY = (e.clientY - rect.top) * scaleY;
+
+      if (editorMode === 'wall') {
+        isDrawingWall = true;
+        wallStartPoint = { x: mouseX, y: mouseY };
+        wallCurrentPoint = { x: mouseX, y: mouseY };
+      } else if (editorMode === 'target') {
+        let distToTarget = Math.hypot(mouseX - target.x, mouseY - target.y);
+        if (distToTarget < 25) {
+          isDraggingTarget = true;
+        }
+      }
+    });
+
+    canvas.addEventListener('mousemove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const mouseX = (e.clientX - rect.left) * scaleX;
+      const mouseY = (e.clientY - rect.top) * scaleY;
+
+      if (isDrawingWall) {
+        wallCurrentPoint = { x: mouseX, y: mouseY };
+      } else if (isDraggingTarget) {
+        // Clamp targets within boundary wall margins
+        target.x = Math.max(30, Math.min(canvas.width - 30, mouseX));
+        target.y = Math.max(30, Math.min(canvas.height - 30, mouseY));
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (isDrawingWall && wallStartPoint && wallCurrentPoint) {
+        // Only add wall if length is non-trivial
+        let len = Math.hypot(wallCurrentPoint.x - wallStartPoint.x, wallCurrentPoint.y - wallStartPoint.y);
+        if (len > 8) {
+          let wall = {
+            x1: wallStartPoint.x,
+            y1: wallStartPoint.y,
+            x2: wallCurrentPoint.x,
+            y2: wallCurrentPoint.y
+          };
+          customWalls.push(wall);
+          walls.push(wall);
+        }
+        isDrawingWall = false;
+        wallStartPoint = null;
+      }
+      isDraggingTarget = false;
+    });
+
+    // --- NN VISUALIZER ---
+    const nnCanvas = document.getElementById("nnCanvas");
+    const nnCtx = nnCanvas.getContext("2d");
+
+    function drawNeuralNetwork() {
+      nnCtx.clearRect(0, 0, nnCanvas.width, nnCanvas.height);
+      
+      let bestAgent = bestAgentThisGen || (agents.length > 0 ? agents[0] : null);
+      if (!bestAgent || !bestAgent.lastBrainState) return;
+
+      const brain = bestAgent.brain;
+      const state = bestAgent.lastBrainState;
+
+      const inputPositions = [];
+      const hiddenPositions = [];
+      const outputPositions = [];
+
+      // Grid Layout configurations
+      const padLeft = 32;
+      const padRight = nnCanvas.width - 40;
+      const centerY = nnCanvas.height / 2;
+
+      // Inputs Node placement
+      const numInputs = brain.inputNodes;
+      const inputSpacing = (nnCanvas.height - 30) / numInputs;
+      const inputYStart = centerY - ((numInputs - 1) * inputSpacing) / 2;
+      for (let i = 0; i < numInputs; i++) {
+        inputPositions.push({ x: padLeft, y: inputYStart + i * inputSpacing });
+      }
+
+      // Hidden Nodes placement
+      const numHidden = brain.hiddenNodes;
+      const hiddenSpacing = (nnCanvas.height - 40) / numHidden;
+      const hiddenYStart = centerY - ((numHidden - 1) * hiddenSpacing) / 2;
+      for (let i = 0; i < numHidden; i++) {
+        hiddenPositions.push({ x: nnCanvas.width / 2, y: hiddenYStart + i * hiddenSpacing });
+      }
+
+      // Outputs Node placement
+      const numOutputs = brain.outputNodes;
+      const outputSpacing = 65;
+      const outputYStart = centerY - ((numOutputs - 1) * outputSpacing) / 2;
+      for (let i = 0; i < numOutputs; i++) {
+        outputPositions.push({ x: padRight, y: outputYStart + i * outputSpacing });
+      }
+
+      // 1. Draw Connection weights (Synapses)
+      // Input to Hidden Connections
+      for (let i = 0; i < numHidden; i++) {
+        for (let j = 0; j < numInputs; j++) {
+          let weight = brain.weights_ih[i][j];
+          let activation = state.inputs[j];
+          let alpha = Math.abs(weight) * 0.7;
+
+          nnCtx.beginPath();
+          nnCtx.moveTo(inputPositions[j].x, inputPositions[j].y);
+          nnCtx.lineTo(hiddenPositions[i].x, hiddenPositions[i].y);
+          
+          // Color based on weight polarity
+          nnCtx.strokeStyle = weight >= 0 
+            ? `rgba(${themeColors.accentRGB}, ${alpha})` 
+            : `rgba(${themeColors.accentSecRGB}, ${alpha})`;
+          nnCtx.lineWidth = Math.abs(weight) * 2.5;
+          nnCtx.stroke();
+        }
+      }
+
+      // Hidden to Output Connections
+      for (let i = 0; i < numOutputs; i++) {
+        for (let j = 0; j < numHidden; j++) {
+          let weight = brain.weights_ho[i][j];
+          let alpha = Math.abs(weight) * 0.7;
+
+          nnCtx.beginPath();
+          nnCtx.moveTo(hiddenPositions[j].x, hiddenPositions[j].y);
+          nnCtx.lineTo(outputPositions[i].x, outputPositions[i].y);
+          
+          nnCtx.strokeStyle = weight >= 0 
+            ? `rgba(${themeColors.accentRGB}, ${alpha})` 
+            : `rgba(${themeColors.accentSecRGB}, ${alpha})`;
+          nnCtx.lineWidth = Math.abs(weight) * 2.5;
+          nnCtx.stroke();
+        }
+      }
+
+      // 2. Draw Neuron Nodes
+      // Draw Input nodes
+      const inputLabels = ["S-Kiri45", "S-Kiri22", "S-Depan", "S-Kanan22", "S-Kanan45", "Kecepatan", "Sudut Target"];
+      for (let i = 0; i < numInputs; i++) {
+        let val = state.inputs[i];
+        let p = inputPositions[i];
+        
+        nnCtx.beginPath();
+        nnCtx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+        
+        // Node color scales with input value
+        let strength = Math.abs(val);
+        nnCtx.fillStyle = val >= 0 
+          ? `rgba(${themeColors.accentRGB}, ${0.3 + strength * 0.7})` 
+          : `rgba(${themeColors.accentSecRGB}, ${0.3 + strength * 0.7})`;
+        nnCtx.strokeStyle = "#fff";
+        nnCtx.lineWidth = 1;
+        nnCtx.fill();
+        nnCtx.stroke();
+
+        // Node labels
+        nnCtx.fillStyle = varColorTextMuted();
+        nnCtx.font = "8px sans-serif";
+        nnCtx.textAlign = "left";
+        nnCtx.fillText(inputLabels[i], p.x + 10, p.y + 3);
+      }
+
+      // Draw Hidden nodes
+      for (let i = 0; i < numHidden; i++) {
+        let val = state.hidden[i];
+        let p = hiddenPositions[i];
+        let strength = Math.abs(val);
+
+        nnCtx.beginPath();
+        nnCtx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+        
+        nnCtx.fillStyle = val >= 0 
+          ? `rgba(${themeColors.accentRGB}, ${0.3 + strength * 0.7})` 
+          : `rgba(${themeColors.accentSecRGB}, ${0.3 + strength * 0.7})`;
+        nnCtx.strokeStyle = "#fff";
+        nnCtx.lineWidth = 1;
+        nnCtx.fill();
+        nnCtx.stroke();
+      }
+
+      // Draw Output nodes
+      const outputLabels = ["Kemudi (Steer)", "Gas (Throttle)"];
+      for (let i = 0; i < numOutputs; i++) {
+        let val = state.output[i];
+        let p = outputPositions[i];
+        
+        // Output values map: steer is [-1 to 1] (shift to [0,1] for visualization size), throttle [0, 1]
+        let normVal = i === 0 ? (val + 1) / 2 : val;
+        
+        nnCtx.beginPath();
+        nnCtx.arc(p.x, p.y, 8, 0, Math.PI * 2);
+        
+        nnCtx.fillStyle = val >= 0.5 || (i===0 && val>=0)
+          ? `rgba(${themeColors.accentRGB}, ${0.4 + normVal * 0.6})`
+          : `rgba(${themeColors.accentSecRGB}, ${0.4 + (1-normVal) * 0.6})`;
+          
+        nnCtx.strokeStyle = "#fff";
+        nnCtx.lineWidth = 1;
+        nnCtx.fill();
+        nnCtx.stroke();
+
+        // Text values
+        nnCtx.fillStyle = varColorTextMuted();
+        nnCtx.font = "8px sans-serif";
+        nnCtx.textAlign = "right";
+        nnCtx.fillText(outputLabels[i], p.x - 12, p.y + 3);
+      }
+    }
+
+    function varColorTextMuted() {
+      // Return hex colors equivalent to CSS values
+      const bodyClass = document.body.className;
+      if (bodyClass.includes("emerald")) return "#6ee7b7";
+      if (bodyClass.includes("amber")) return "#fcd34d";
+      return "#94a3b8";
+    }
+
+    // --- PERFORMANCE GRAPH (CANVAS CHART) ---
+    const chartCanvas = document.getElementById("chartCanvas");
+    const chartCtx = chartCanvas.getContext("2d");
+
+    function updateGraphs() {
+      chartCtx.clearRect(0, 0, chartCanvas.width, chartCanvas.height);
+      
+      const width = chartCanvas.width;
+      const height = chartCanvas.height;
+      const padding = 28;
+
+      // Draw chart grid borders
+      chartCtx.strokeStyle = "rgba(255, 255, 255, 0.05)";
+      chartCtx.lineWidth = 1;
+      chartCtx.strokeRect(padding, padding - 10, width - padding * 2, height - padding * 2 + 5);
+
+      if (performanceHistory.length === 0) {
+        chartCtx.fillStyle = varColorTextMuted();
+        chartCtx.font = "10px sans-serif";
+        chartCtx.textAlign = "center";
+        chartCtx.fillText("Evolusi belum berjalan.", width / 2, height / 2);
+        return;
+      }
+
+      // Find Max Fitness value in history
+      let maxBest = Math.max(...performanceHistory.map(h => h.best));
+      if (maxBest === 0) maxBest = 1; // Prevent division by zero
+
+      const graphWidth = width - padding * 2;
+      const graphHeight = height - padding * 2 + 5;
+      const yBottom = height - padding + 5;
+
+      // Draw simple scale ticks on Y Axis
+      chartCtx.fillStyle = "rgba(255, 255, 255, 0.4)";
+      chartCtx.font = "8px sans-serif";
+      chartCtx.textAlign = "right";
+      chartCtx.fillText(Math.round(maxBest), padding - 5, padding - 5);
+      chartCtx.fillText(Math.round(maxBest / 2), padding - 5, padding + graphHeight / 2 + 2);
+      chartCtx.fillText("0", padding - 5, yBottom);
+
+      // Plot curves
+      const maxPts = performanceHistory.length;
+      const stepX = maxPts > 1 ? graphWidth / (maxPts - 1) : graphWidth;
+
+      // Function to map values to graph pixels
+      const mapY = (val) => yBottom - (val / maxBest) * graphHeight;
+
+      // 1. Plot Average curves
+      chartCtx.beginPath();
+      for (let i = 0; i < maxPts; i++) {
+        let x = padding + i * stepX;
+        let y = mapY(performanceHistory[i].avg);
+        if (i === 0) chartCtx.moveTo(x, y);
+        else chartCtx.lineTo(x, y);
+      }
+      chartCtx.strokeStyle = themeColors.accentSec;
+      chartCtx.lineWidth = 2;
+      chartCtx.stroke();
+
+      // 2. Plot Best curves
+      chartCtx.beginPath();
+      for (let i = 0; i < maxPts; i++) {
+        let x = padding + i * stepX;
+        let y = mapY(performanceHistory[i].best);
+        if (i === 0) chartCtx.moveTo(x, y);
+        else chartCtx.lineTo(x, y);
+      }
+      chartCtx.strokeStyle = themeColors.accent;
+      chartCtx.lineWidth = 2.5;
+      chartCtx.stroke();
+
+      // Draw Gen label
+      chartCtx.fillStyle = "rgba(255, 255, 255, 0.4)";
+      chartCtx.textAlign = "center";
+      chartCtx.fillText("Gen: " + performanceHistory[0].gen + " → " + performanceHistory[maxPts-1].gen, width / 2, height - 6);
+    }
+
+    // --- INITIALIZATION ON STARTUP ---
+    window.onload = () => {
+      // Default to load s-curve map
+      loadPresetMap('s-curve');
+      
+      // Start main frames cycle
+      mainLoop();
+    };
+  </script>
+</body>
+</html>
